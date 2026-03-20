@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NSW Property Sales — Land Registry Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,200;0,9..144,500;0,9..144,700;1,9..144,200;1,9..144,500&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f1ec;
+      --surface: #ffffff;
+      --surface-2: #f9f7f4;
+      --border: #ddd9d2;
+      --border-light: #cbc6be;
+      --text: #1a1816;
+      --text-muted: #6b6560;
+      --text-faint: #a8a49f;
+      --gold: #9a6f2e;
+      --gold-light: #7a5520;
+      --gold-dim: rgba(154, 111, 46, 0.08);
+      --green: #2e7d4f;
+      --red: #c0392b;
+      --mono: 'IBM Plex Mono', monospace;
+      --serif: 'Fraunces', serif;
+      --sans: 'Instrument Sans', sans-serif;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 2rem 1.75rem;
+      display: flex;
+      align-items: flex-end;
+      gap: 2rem;
+      position: relative;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 120px;
+      height: 1px;
+      background: var(--gold);
+    }
+
+    .header-badge {
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .header-badge::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(201,168,76,0.3);
+    }
+
+    .header-badge svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--gold);
+    }
+
+    .header-text {}
+
+    .header-eyebrow {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.3rem;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      line-height: 1;
+    }
+
+    h1 em {
+      font-style: italic;
+      font-weight: 200;
+      color: var(--text-muted);
+    }
+
+    /* ── MAIN ───────────────────────────────────────── */
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 3rem 2rem 6rem;
+    }
+
+    /* ── SEARCH CARD ────────────────────────────────── */
+    .search-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2rem;
+      position: relative;
+      margin-bottom: 3rem;
+    }
+
+    .search-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold) 0%, transparent 60%);
+    }
+
+    .search-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .search-fields {
+      display: grid;
+      grid-template-columns: 80px 100px 1fr 1fr;
+      gap: 0;
+    }
+
+    .field-group.optional label::after {
+      content: ' (opt)';
+      color: var(--text-faint);
+      font-style: italic;
+    }
+
+    .field-group {
+      position: relative;
+    }
+
+    .field-group:not(:last-child) {
+      border-right: 1px solid var(--border);
+    }
+
+    .field-group label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      padding: 0.7rem 1rem 0.3rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field-group input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 400;
+      padding: 0.75rem 1rem;
+      caret-color: var(--gold);
+      transition: background 0.15s;
+    }
+
+    .field-group input::placeholder {
+      color: var(--text-faint);
+    }
+
+    .field-group input:focus {
+      background: rgba(201,168,76,0.04);
+    }
+
+    .search-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-search {
+      background: var(--gold);
+      color: #ffffff;
+      border: none;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 0.75rem 1.75rem;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-search::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.15s;
+    }
+
+    .btn-search:hover { background: var(--gold-light); }
+    .btn-search:active { transform: scale(0.98); }
+    .btn-search:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-clear {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.75rem 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .btn-clear:hover {
+      border-color: var(--border-light);
+      color: var(--text);
+    }
+
+    .search-hint {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--text-faint);
+      letter-spacing: 0.06em;
+    }
+
+    /* ── STATUS STATES ──────────────────────────────── */
+    #status-area {
+      min-height: 2rem;
+    }
+
+    .status-loading {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.5rem 0;
+    }
+
+    .loader {
+      display: flex;
+      gap: 4px;
+    }
+
+    .loader span {
+      width: 3px;
+      height: 16px;
+      background: var(--gold);
+      animation: bar-pulse 1.2s ease-in-out infinite;
+    }
+
+    .loader span:nth-child(2) { animation-delay: 0.15s; }
+    .loader span:nth-child(3) { animation-delay: 0.3s; }
+    .loader span:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes bar-pulse {
+      0%, 100% { opacity: 0.2; transform: scaleY(0.5); }
+      50% { opacity: 1; transform: scaleY(1); }
+    }
+
+    .status-loading p {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .status-empty, .status-error {
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .status-empty p, .status-error p {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .status-error { border-color: rgba(224,92,92,0.3); }
+    .status-error p { color: var(--red); }
+
+    /* ── RESULTS ────────────────────────────────────── */
+    #results-area {
+      display: none;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .results-title {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .results-title em {
+      font-style: italic;
+      font-weight: 200;
+      color: var(--gold);
+    }
+
+    .results-meta {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .btn-export {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-export:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .btn-export svg { width: 11px; height: 11px; fill: currentColor; }
+
+    /* ── TABLE ──────────────────────────────────────── */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+    }
+
+    thead {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    th {
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      font-weight: 400;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th:first-child { padding-left: 1.25rem; }
+    th:last-child { padding-right: 1.25rem; text-align: right; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+      animation: row-in 0.3s ease both;
+    }
+
+    @keyframes row-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--gold-dim); }
+
+    td {
+      font-size: 0.8rem;
+      padding: 1rem;
+      color: var(--text);
+      font-weight: 300;
+      vertical-align: top;
+    }
+
+    td:first-child { padding-left: 1.25rem; }
+    td:last-child { padding-right: 1.25rem; text-align: right; }
+
+    .td-price {
+      font-weight: 500;
+      color: var(--gold-light);
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .td-date {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .td-address {
+      color: var(--text);
+      min-width: 200px;
+    }
+
+    .td-muted {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .td-id {
+      color: var(--text-faint);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    /* Strata badge */
+    .badge {
+      display: inline-block;
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.45rem;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+    .badge-strata    { color: #5b9bd5; border-color: rgba(91,155,213,0.35); background: rgba(91,155,213,0.07); }
+    .badge-nonstrata { color: var(--text-faint); border-color: var(--border); background: transparent; }
+
+    /* Multi-property sale badge */
+    .badge-multi { color: var(--gold); border-color: rgba(201,168,76,0.35); background: rgba(201,168,76,0.07); }
+    .badge-single { color: var(--text-faint); border-color: var(--border); background: transparent; }
+
+    /* Dealing group — alternating subtle tints so bundled sales are visually grouped */
+    tbody tr.dealing-odd  { background: rgba(0,0,0,0.025); }
+    tbody tr.dealing-even { background: transparent; }
+    tbody tr.dealing-odd:hover,
+    tbody tr.dealing-even:hover { background: var(--gold-dim); }
+
+    /* ── PROPERTY SUMMARY CARD ──────────────────────── */
+    .prop-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      margin-bottom: 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 0;
+      position: relative;
+    }
+
+    .prop-summary::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, var(--gold) 0%, transparent 50%);
+    }
+
+    .stat-block {
+      padding: 0.5rem 1.5rem 0.5rem 0;
+    }
+
+    .stat-block:not(:last-child) {
+      border-right: 1px solid var(--border);
+      margin-right: 1.5rem;
+    }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-value {
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .stat-value small {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 300;
+      color: var(--text-muted);
+      margin-left: 0.3rem;
+    }
+
+    /* ── FOOTER ─────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    footer p {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--text-faint);
+      letter-spacing: 0.06em;
+    }
+
+    footer a {
+      color: var(--text-faint);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    footer a:hover { color: var(--gold); }
+
+    /* ── AUTOCOMPLETE ───────────────────────────────── */
+    .field-group { position: relative; }
+
+    .ac-dropdown {
+      position: absolute;
+      top: 100%;
+      left: -1px;
+      right: -1px;
+      z-index: 200;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-top: none;
+      max-height: 220px;
+      overflow-y: auto;
+      display: none;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-light) transparent;
+    }
+
+    .ac-dropdown.open { display: block; }
+
+    .ac-item {
+      padding: 0.6rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: background 0.08s, color 0.08s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ac-item:hover, .ac-item.active {
+      background: var(--gold-dim);
+      color: var(--gold-light);
+    }
+
+    .ac-item .ac-match { color: var(--gold); font-weight: 500; }
+
+    .ac-secondary {
+      font-size: 0.65rem;
+      color: var(--text-faint);
+      margin-top: 0.15rem;
+      letter-spacing: 0.04em;
+    }
+
+    .ac-loading {
+      padding: 0.6rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--text-faint);
+      letter-spacing: 0.06em;
+    }
+
+    /* ── RESPONSIVE ─────────────────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 1.5rem; }
+      main { padding: 2rem 1.25rem 4rem; }
+
+      .search-fields {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .field-group:not(:last-child) {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .prop-summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+
+      .stat-block:not(:last-child) { border-right: none; margin-right: 0; }
+
+      h1 { font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-badge">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.24L20 8.5v7l-8 4-8-4v-7l8-4.26zM12 6L7 8.5v5L12 16l5-2.5v-5L12 6z"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <p class="header-eyebrow">NSW Valuer General · Public Records</p>
+      <h1>Property Sales <em>Registry</em></h1>
+    </div>
+  </header>
+
+  <main>
+
+    <div class="search-card">
+      <p class="search-label">Search by address</p>
+
+      <div class="search-fields" id="search-fields">
+        <div class="field-group optional">
+          <label for="unit-no">Unit</label>
+          <input type="text" id="unit-no" placeholder="5" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field-group">
+          <label for="house-no">Number</label>
+          <input type="text" id="house-no" placeholder="42" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field-group">
+          <label for="street">Street</label>
+          <input type="text" id="street" placeholder="Smith Street" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field-group">
+          <label for="suburb">Suburb</label>
+          <input type="text" id="suburb" placeholder="Surry Hills" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="search-actions">
+        <button class="btn-search" id="btn-search" onclick="doSearch()">Search Records</button>
+        <button class="btn-clear" onclick="clearResults()">Clear</button>
+        <span class="search-hint">NSW only · Valuer General data</span>
+      </div>
+    </div>
+
+    <div id="status-area"></div>
+
+    <div id="debug-panel" style="display:none;margin-bottom:1.5rem;border:1px solid var(--border);background:var(--surface);padding:1rem 1.25rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+        <span style="font-family:var(--mono);font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);">Debug Info</span>
+        <button onclick="document.getElementById('debug-panel').style.display='none'" style="background:none;border:none;cursor:pointer;font-family:var(--mono);font-size:0.65rem;color:var(--text-faint);">hide</button>
+      </div>
+      <pre id="debug-content" style="font-family:var(--mono);font-size:0.68rem;color:var(--text-muted);white-space:pre-wrap;line-height:1.6;margin:0;"></pre>
+    </div>
+
+    <div id="results-area">
+      <div class="prop-summary" id="prop-summary"></div>
+
+      <div class="results-header">
+        <div>
+          <p class="results-title" id="results-title">Sales history</p>
+          <p class="results-meta" id="results-meta"></p>
+        </div>
+        <button class="btn-export" id="btn-export" onclick="exportCSV()">
+          <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          Export CSV
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>Sale Price</th>
+              <th>Sale Date</th>
+              <th>Area</th>
+              <th>Strata</th>
+              <th>Multi-Property Sale</th>
+              <th>Property No.</th>
+              <th>Dealing No.</th>
+              <th>Extraction Date</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>Data sourced from <a href="https://portal.spatial.nsw.gov.au" target="_blank">NSW Spatial Portal</a> — Valuer General NSW. Not for commercial use.</p>
+    <p>Creative Commons BY-NC-ND 4.0</p>
+  </footer>
+
+  <script>
+    const LAYERS = [
+      { id: 1, label: 'Urban',      url: 'https://maps.six.nsw.gov.au/arcgis/rest/services/public/Valuation/MapServer/1' },
+      { id: 2, label: 'Semi-Rural', url: 'https://maps.six.nsw.gov.au/arcgis/rest/services/public/Valuation/MapServer/2' },
+      { id: 3, label: 'Rural',      url: 'https://maps.six.nsw.gov.au/arcgis/rest/services/public/Valuation/MapServer/3' },
+    ];
+
+    // ── Globe.six.nsw.gov.au CSV API ─────────────────
+    // The official viewer fetches full sales history as {propid}.csv
+    // We try both the unit propid and nearby propids to find the building-level record
+
+    // Build the maps.six.nsw.gov.au CSV URL for a given propid.
+    // URL pattern: https://maps.six.nsw.gov.au/csv/current/property/{folder}/{propid}.csv
+    // Folder = propid rounded down to nearest 1000, zero-padded to 8 digits.
+    // e.g. propid 2070932 → folder 02070000 → .../02070000/2070932.csv
+    function buildCsvUrl(propid) {
+      const folder = String(Math.floor(propid / 1000) * 1000).padStart(8, '0');
+      return `https://maps.six.nsw.gov.au/csv/current/property/${folder}/${propid}.csv`;
+    }
+
+    async function tryGlobeCSV(propid, log) {
+      const url = buildCsvUrl(propid);
+      log(`CSV fetch: ${url}`);
+      try {
+        const res = await fetch(url);
+        if (!res.ok) { log(`  → HTTP ${res.status}`); return null; }
+        const text = await res.text();
+        if (!text || text.trim().length < 20 || text.trim().startsWith('<')) { log(`  → empty/invalid`); return null; }
+        const records = parseGlobeCSV(text);
+        log(`  → ${records.length} records`);
+        return records.length > 0 ? records : null;
+      } catch (e) {
+        log(`  → ${e.name}: ${e.message}`);
+        return null;
+      }
+    }
+
+    function parseGlobeCSV(text) {
+      // Detect delimiter — tab or comma
+      const firstLine = text.split('\n')[0];
+      const delim = firstLine.includes('\t') ? '\t' : ',';
+      const lines = text.trim().split('\n').filter(l => l.trim());
+      if (lines.length < 2) return [];
+
+      return lines.slice(1).map(line => {
+        const f = splitLine(line, delim);
+        if (f.length < 6) return null;
+
+        // Address: "11/19 PALMERSTON AVENUE, BRONTE NSW 2024"
+        const addr = f[0].trim();
+        const m = addr.match(/^(\S+)\s+(.+?),\s*(.+?)\s+NSW\s*(\d{4})\s*$/i)
+                || addr.match(/^(.+?),\s*(.+?)\s+NSW\s*(\d{4})\s*$/i);
+        let house_no = '', street = '', suburb = '', postcode = '';
+        if (m && m.length >= 5) {
+          house_no = m[1]; street = m[2]; suburb = m[3]; postcode = m[4];
+        }
+
+        return {
+          house_no:  house_no.toUpperCase(),
+          street:    street.toUpperCase(),
+          suburb:    suburb.toUpperCase(),
+          postcode:  postcode,
+          price:     Number(f[1].replace(/[$,\s]/g, '')) || 0,
+          sale_date: f[2].trim(),
+          area:      parseFloat(f[3]) || 0,
+          strata:    /^strata$/i.test(f[4].trim()) ? 1 : 0,
+          deal_props: (/yes/i.test(f[5]) && f[5].match(/\d+/)) ? Number(f[5].match(/\d+/)[0]) : 1,
+          propid:    Number(f[6]) || null,
+          dealing:   f[7]?.trim() || '',
+          Validity_d: f[8]?.trim() || '',
+          _layer:    'Urban',
+          bp_address: addr,
+        };
+      }).filter(Boolean);
+    }
+
+    function splitLine(line, delim) {
+      const result = [];
+      let cur = '', inQ = false;
+      for (const c of line) {
+        if (c === '"') { inQ = !inQ; }
+        else if (c === delim && !inQ) { result.push(cur.trim()); cur = ''; }
+        else { cur += c; }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    // ── Autocomplete ─────────────────────────────────
+
+    // Fetch distinct values of `field` matching a WHERE clause
+    async function fetchDistinct(field, where, limit = 15) {
+      const results = await Promise.all(LAYERS.map(async l => {
+        const params = new URLSearchParams({
+          where,
+          outFields: field,
+          returnDistinctValues: 'true',
+          orderByFields: field,
+          resultRecordCount: String(limit),
+          f: 'json',
+          returnGeometry: 'false',
+        });
+        try {
+          const res = await fetch(`${l.url}/query?${params}`);
+          const data = await res.json();
+          if (data.error || !data.features) return [];
+          return data.features.map(f => f.attributes[field]).filter(Boolean);
+        } catch { return []; }
+      }));
+      return [...new Set(results.flat().map(s => String(s).toUpperCase()))].sort().slice(0, limit);
+    }
+
+    class Autocomplete {
+      constructor(inputEl, fetchFn, { onSelect, renderItem, getInputValue, minChars = 2, delay = 300 } = {}) {
+        this.input = inputEl;
+        this.fetchFn = fetchFn;
+        this.onSelect = onSelect || (() => {});
+        this.renderItem = renderItem || null;
+        // getInputValue: extracts the string to put in the input box when an item is selected
+        this.getInputValue = getInputValue || (item => typeof item === 'string' ? item : String(item));
+        this.minChars = minChars;
+        this.delay = delay;
+        this.timer = null;
+        this.activeIndex = -1;
+        this.items = [];
+
+        this.dropdown = document.createElement('div');
+        this.dropdown.className = 'ac-dropdown';
+        inputEl.parentElement.appendChild(this.dropdown);
+
+        inputEl.addEventListener('input',  () => this._onInput());
+        inputEl.addEventListener('keydown', e => this._onKeydown(e));
+        inputEl.addEventListener('focus',  () => { if (this.input.value.trim().length >= this.minChars) this._onInput(); });
+        inputEl.addEventListener('blur',   () => setTimeout(() => this.close(), 180));
+      }
+
+      _onInput() {
+        clearTimeout(this.timer);
+        const val = this.input.value.trim();
+        if (val.length < this.minChars) { this.close(); return; }
+        this.dropdown.innerHTML = '<div class="ac-loading">searching…</div>';
+        this.dropdown.classList.add('open');
+        this.timer = setTimeout(() => this._fetch(val), this.delay);
+      }
+
+      async _fetch(val) {
+        const items = await this.fetchFn(val.toUpperCase());
+        this.items = items;
+        this._render(val.toUpperCase());
+      }
+
+      _render(query) {
+        if (!this.items.length) { this.close(); return; }
+        this.activeIndex = -1;
+        const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        this.dropdown.innerHTML = this.items.map((item, i) => {
+          let content;
+          if (this.renderItem) {
+            content = this.renderItem(item, escaped);
+          } else {
+            const text = typeof item === 'string' ? item : String(item);
+            content = text.replace(new RegExp(`(${escaped})`, 'i'), '<span class="ac-match">$1</span>');
+          }
+          return `<div class="ac-item" data-index="${i}">${content}</div>`;
+        }).join('');
+        this.dropdown.querySelectorAll('.ac-item').forEach(el => {
+          el.addEventListener('mousedown', e => { e.preventDefault(); this._select(+el.dataset.index); });
+        });
+        this.dropdown.classList.add('open');
+      }
+
+      _select(i) {
+        const item = this.items[i];
+        const displayVal = this.getInputValue(item);
+        this.input.value = displayVal.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        this.close();
+        this.onSelect(item);
+      }
+
+      _onKeydown(e) {
+        if (!this.dropdown.classList.contains('open')) return;
+        const items = this.dropdown.querySelectorAll('.ac-item');
+        if (e.key === 'ArrowDown')  { e.preventDefault(); this.activeIndex = Math.min(this.activeIndex + 1, items.length - 1); this._highlight(items); }
+        else if (e.key === 'ArrowUp')    { e.preventDefault(); this.activeIndex = Math.max(this.activeIndex - 1, 0); this._highlight(items); }
+        else if (e.key === 'Enter' && this.activeIndex >= 0) { e.preventDefault(); this._select(this.activeIndex); }
+        else if (e.key === 'Escape') { this.close(); }
+      }
+
+      _highlight(items) {
+        items.forEach((el, i) => el.classList.toggle('active', i === this.activeIndex));
+        if (this.activeIndex >= 0) items[this.activeIndex].scrollIntoView({ block: 'nearest' });
+      }
+
+      close() {
+        this.dropdown.classList.remove('open');
+        this.activeIndex = -1;
+      }
+    }
+
+    // Fetch distinct combinations of multiple fields (e.g. street + suburb pairs)
+    async function fetchDistinctPairs(fields, where, limit = 20) {
+      const results = await Promise.all(LAYERS.map(async l => {
+        const params = new URLSearchParams({
+          where,
+          outFields: fields.join(','),
+          returnDistinctValues: 'true',
+          orderByFields: fields.join(','),
+          resultRecordCount: String(limit),
+          f: 'json',
+          returnGeometry: 'false',
+        });
+        try {
+          const res = await fetch(`${l.url}/query?${params}`);
+          const data = await res.json();
+          if (data.error || !data.features) return [];
+          return data.features.map(f => {
+            const obj = {};
+            fields.forEach(field => obj[field] = String(f.attributes[field] || '').toUpperCase());
+            return obj;
+          });
+        } catch { return []; }
+      }));
+      // Deduplicate by all field values combined
+      const seen = new Set();
+      return results.flat().filter(item => {
+        const key = fields.map(f => item[f]).join('|');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).sort((a, b) => a[fields[0]].localeCompare(b[fields[0]])).slice(0, limit);
+    }
+
+    // ── Street abbreviation expansions ───────────────
+    const STREET_ABBREVS = {
+      'STREET': 'ST', 'ST': 'STREET',
+      'ROAD': 'RD', 'RD': 'ROAD',
+      'AVENUE': 'AVE', 'AVE': 'AVENUE',
+      'DRIVE': 'DR', 'DR': 'DRIVE',
+      'COURT': 'CT', 'CT': 'COURT',
+      'PLACE': 'PL', 'PL': 'PLACE',
+      'CLOSE': 'CL', 'CL': 'CLOSE',
+      'CRESCENT': 'CRES', 'CRES': 'CRESCENT',
+      'TERRACE': 'TCE', 'TCE': 'TERRACE',
+      'HIGHWAY': 'HWY', 'HWY': 'HIGHWAY',
+      'LANE': 'LN', 'LN': 'LANE',
+      'GROVE': 'GRV', 'GRV': 'GROVE',
+      'PARADE': 'PDE', 'PDE': 'PARADE',
+      'BOULEVARD': 'BLVD', 'BLVD': 'BOULEVARD',
+    };
+
+    // Return both the input street name and its abbreviation/expansion
+    function streetVariants(st) {
+      const words = st.trim().toUpperCase().split(/\s+/);
+      const last = words[words.length - 1];
+      const alt = STREET_ABBREVS[last];
+      const variants = [words.join(' ')];
+      if (alt) variants.push([...words.slice(0, -1), alt].join(' '));
+      return variants;
+    }
+
+    let currentResults = [];
+
+    // ── Allow Enter key ──────────────────────────────
+    document.querySelectorAll('#search-fields input').forEach(input => {
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+    });
+
+    // ── Query a single layer ─────────────────────────
+    async function queryLayer(layer, where) {
+      const params = new URLSearchParams({
+        where,
+        outFields: 'propid,house_no,street,suburb,postcode,price,sale_date,area,strata,last_sale,urbanity,dealing,deal_props,bp_address,Validity_d',
+        f: 'json',
+        returnGeometry: 'false',
+        resultRecordCount: '1000',
+        orderByFields: 'sale_date DESC',
+      });
+
+      const res = await fetch(`${layer.url}/query?${params}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} from layer ${layer.id}`);
+      const data = await res.json();
+      if (data.error) {
+        // Non-fatal: log and return empty rather than crash
+        console.warn(`Layer ${layer.id} query error:`, data.error.message, '| where:', where);
+        return [];
+      }
+      return (data.features || []).map(f => ({ ...f.attributes, _layer: layer.label }));
+    }
+
+    async function fetchAll(where) {
+      const results = await Promise.all(LAYERS.map(l => queryLayer(l, where)));
+      return results.flat();
+    }
+
+    // ── Deduplicate by propid + sale_date ────────────
+    function dedupe(arr) {
+      const seen = new Set();
+      return arr.filter(r => {
+        const key = `${r.propid}-${r.sale_date}-${r.house_no}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    // ── Extract unit / building from house_no ────────
+    // NSW formats: "5/42", "5A/42", "42" (no unit)
+    function parseHouseNo(house_no) {
+      if (!house_no) return { unit: null, building: '' };
+      const s = String(house_no).trim();
+      const match = s.match(/^([^/]+)\/(.+)$/);
+      if (match) return { unit: match[1], building: match[2] };
+      return { unit: null, building: s };
+    }
+
+    // Does this record match the requested house/unit?
+    function matchesAddress(r, hN, uN) {
+      const hn = String(r.house_no || '').trim().toUpperCase();
+      if (uN) {
+        // Looking for a specific unit: accept "5/42", "5" (if street also matches)
+        return hn === `${uN}/${hN}` || hn === uN;
+      } else {
+        // No unit specified: accept exact building OR any "X/42" strata lot
+        return hn === hN || hn.endsWith(`/${hN}`);
+      }
+    }
+
+    // ── Main search ──────────────────────────────────
+    async function doSearch() {
+      const unitNo  = document.getElementById('unit-no').value.trim();
+      const houseNo = document.getElementById('house-no').value.trim();
+      const street  = document.getElementById('street').value.trim();
+      const suburb  = document.getElementById('suburb').value.trim();
+
+      if (!houseNo || !street || !suburb) {
+        setStatus('error', 'Please fill in house number, street name, and suburb.');
+        return;
+      }
+
+      const uN = unitNo.toUpperCase();
+      const hN = houseNo.toUpperCase();
+      const sb = suburb.toUpperCase();
+      const streetForms = streetVariants(street);
+
+      document.getElementById('btn-search').disabled = true;
+      document.getElementById('results-area').style.display = 'none';
+      document.getElementById('debug-panel').style.display = 'none';
+
+      const dbg = []; // debug log lines
+      const log = (...args) => dbg.push(args.join(' '));
+
+      setStatus('loading', 'Searching land registry…');
+
+      try {
+        let results = [];
+
+        if (uN) {
+          // ── SPECIFIC UNIT ────────────────────────────────
+          for (const st of streetForms) {
+            if (results.length) break;
+            const where = `(house_no='${uN}/${hN}' OR house_no='${uN}') AND street='${st}' AND suburb='${sb}'`;
+            log('Query (unit exact):', where);
+            const r = await fetchAll(where);
+            log('  →', r.length, 'records');
+            results = r;
+          }
+          if (!results.length) {
+            for (const st of streetForms) {
+              if (results.length) break;
+              const where = `street='${st}' AND suburb='${sb}'`;
+              log('Query (unit street fallback):', where);
+              const raw = await fetchAll(where);
+              log('  → raw:', raw.length, '| sample house_no:', raw.slice(0,5).map(r=>r.house_no).join(', '));
+              results = raw.filter(r => matchesAddress(r, hN, uN));
+              log('  → after filter:', results.length);
+            }
+          }
+
+          // Try Globe CSV for full history of this specific unit
+          if (results.length) {
+            const seedPropids = [...new Set(results.map(r => r.propid).filter(Boolean))];
+            setStatus('loading', 'Fetching full sales history from NSW registry…');
+            for (const pid of seedPropids) {
+              log(`Globe CSV (unit): trying from propid ${pid}`);
+              const globeRecs = await tryGlobeCSV(pid, log);
+              if (globeRecs === null) { log('Globe not accessible (CORS)'); break; }
+              if (globeRecs.length > 0) {
+                const filtered = globeRecs.filter(r => matchesAddress(r, hN, uN));
+                log(`Globe CSV: ${globeRecs.length} total → ${filtered.length} match unit ${uN}/${hN}`);
+                if (filtered.length > 0) { results = filtered; log(`Globe CSV unit success: ${results.length} records`); break; }
+              }
+            }
+          }
+
+        } else {
+          // ── WHOLE BUILDING ───────────────────────────────
+          setStatus('loading', 'Locating building…');
+          let seed = [];
+
+          // Step 1: seed query — get any matching records for the address
+          for (const st of streetForms) {
+            if (seed.length) break;
+            const where = `street='${st}' AND suburb='${sb}'`;
+            log('Seed query:', where);
+            const raw = await fetchAll(where);
+            log('  → raw:', raw.length, 'records');
+            if (raw.length) {
+              log('  → sample house_no:', raw.slice(0,8).map(r=>r.house_no).join(', '));
+              log('  → sample strata:', raw.slice(0,8).map(r=>r.strata).join(', '));
+              log('  → sample bp_address:', raw.slice(0,3).map(r=>r.bp_address).join(' | '));
+            }
+            seed = raw.filter(r => matchesAddress(r, hN, uN));
+            log('  → matched building', hN, ':', seed.length, 'records');
+            if (seed.length) {
+              log('  → matched house_no values:', [...new Set(seed.map(r=>r.house_no))].join(', '));
+            }
+          }
+
+          // Suburb fallback for seed
+          if (!seed.length) {
+            log('Seed fallback: suburb only →', sb);
+            const raw = await fetchAll(`suburb='${sb}'`);
+            log('  → raw:', raw.length);
+            seed = raw.filter(r => {
+              const dbSt = String(r.street || '').toUpperCase();
+              return streetForms.some(sf => dbSt === sf) && matchesAddress(r, hN, uN);
+            });
+            log('  → after filter:', seed.length);
+          }
+
+          log('Seed total:', seed.length);
+
+          // Step 2: Try Globe CSV API — fetches full transaction history
+          // globe.six.nsw.gov.au stores all historic sales per strata plan as a CSV
+          // The plan-level propid is typically a few below the unit propids
+          let globeSuccess = false;
+          if (seed.length) {
+            const seedPropids = [...new Set(seed.map(r => r.propid).filter(Boolean))];
+            setStatus('loading', 'Fetching full sales history from NSW registry…');
+            for (const pid of seedPropids) {
+              log(`Globe CSV: trying from propid ${pid}`);
+              const globeRecs = await tryGlobeCSV(pid, log);
+              if (globeRecs === null) {
+                // CORS or network error — Globe not accessible, skip
+                log('Globe API not accessible (CORS) — falling back to MapServer');
+                break;
+              }
+              if (globeRecs.length > 0) {
+                // Filter to records matching this building number
+                const filtered = globeRecs.filter(r => matchesAddress(r, hN, null));
+                log(`Globe CSV: ${globeRecs.length} total → ${filtered.length} match building ${hN}`);
+                if (filtered.length > 0) {
+                  results = filtered;
+                  globeSuccess = true;
+                  log(`Globe CSV success: ${results.length} records`);
+                  break;
+                }
+              }
+            }
+          }
+
+          // Step 3a: bp_address lookup (fallback if Globe not available)
+          if (!globeSuccess) {
+            setStatus('warning', 'Full sales history unavailable (CORS restriction). Showing most recent sale per unit only. <br>For complete data: open Terminal, run <code>python3 proxy.py</code> from the output folder, then search again.');
+            const bpAddresses = [...new Set(seed.map(r => r.bp_address).filter(Boolean))];
+            log('bp_address values:', bpAddresses.join(' | ') || 'none');
+
+            if (bpAddresses.length) {
+              setStatus('loading', 'Fetching all units via building address…');
+              const bpFetches = await Promise.all(
+                bpAddresses.map(bp => {
+                  const where = `bp_address='${bp.replace(/'/g, "''")}' AND suburb='${sb}'`;
+                  log('bp_address query:', where);
+                  return fetchAll(where).then(r => { log('  →', r.length, 'records'); return r; });
+                })
+              );
+              results = dedupe([...seed, ...bpFetches.flat()]);
+              log('After bp_address lookup:', results.length);
+            }
+
+            // Step 3b: strata plan fallback
+            if (results.length <= seed.length) {
+              const strataPlans = [...new Set(seed.map(r => r.strata).filter(s => s && Number(s) > 1))];
+              log('strata plan values:', strataPlans.join(', ') || 'none (flag or null)');
+
+              if (strataPlans.length) {
+                setStatus('loading', 'Fetching all units via strata plan…');
+                const strataFetches = await Promise.all(
+                  strataPlans.map(plan => {
+                    const where = `strata=${plan} AND suburb='${sb}'`;
+                    log('strata query:', where);
+                    return fetchAll(where).then(r => { log('  →', r.length, 'records'); return r; });
+                  })
+                );
+                results = dedupe([...seed, ...strataFetches.flat()]);
+                log('After strata lookup:', results.length);
+              } else {
+                results = seed;
+              }
+            }
+          }
+        }
+
+        // Final suburb fallback
+        if (!results.length) {
+          setStatus('loading', 'Broadening to suburb…');
+          log('Final fallback: suburb only');
+          const raw = await fetchAll(`suburb='${sb}'`);
+          results = raw.filter(r => {
+            const dbSt = String(r.street || '').toUpperCase();
+            return streetForms.some(sf => dbSt === sf) && matchesAddress(r, hN, uN);
+          });
+          log('After suburb fallback:', results.length);
+        }
+
+        results = dedupe(results);
+        results.sort((a, b) => parseDateForSort(b.sale_date) - parseDateForSort(a.sale_date));
+        log('Final result count:', results.length);
+
+        // Show debug panel
+        document.getElementById('debug-content').textContent = dbg.join('\n');
+        document.getElementById('debug-panel').style.display = 'block';
+
+        clearStatus();
+        currentResults = results;
+        renderResults(results, { unitNo: uN, houseNo: hN, street: streetForms[0], suburb: sb });
+
+      } catch (err) {
+        console.error(err);
+        log('ERROR:', err.message);
+        document.getElementById('debug-content').textContent = dbg.join('\n');
+        document.getElementById('debug-panel').style.display = 'block';
+        setStatus('error', `Search failed: ${err.message}. Please check your connection.`);
+      } finally {
+        document.getElementById('btn-search').disabled = false;
+      }
+    }
+
+    // ── Render results ───────────────────────────────
+    function renderResults(results, query) {
+      const area = document.getElementById('results-area');
+      const body = document.getElementById('results-body');
+
+      if (results.length === 0) {
+        const addr = query.unitNo
+          ? `Unit ${query.unitNo}, ${query.houseNo} ${toTitleCase(query.street)}, ${toTitleCase(query.suburb)}`
+          : `${query.houseNo} ${toTitleCase(query.street)}, ${toTitleCase(query.suburb)}`;
+        setStatus('empty', `No sales records found for <strong>${addr}</strong>.<br>Check the spelling — street names must match exactly (try "Street" vs "St", "Road" vs "Rd"). If searching an apartment block, leave Unit blank to see all lots.`);
+        return;
+      }
+
+      clearStatus();
+      area.style.display = 'block';
+
+      const units = [...new Set(results.map(r => parseHouseNo(r.house_no).unit).filter(Boolean))];
+      const isBuilding = !query.unitNo && units.length > 1;
+
+      const prices = results.map(r => r.price).filter(p => p > 0);
+      const lastSale = results[0];
+      const totalSales = results.length;
+      const avgPrice = prices.length ? Math.round(prices.reduce((a,b)=>a+b,0)/prices.length) : null;
+
+      const stat4 = isBuilding
+        ? `<div class="stat-block"><p class="stat-label">Unique Units</p><p class="stat-value">${units.length}<small>lots</small></p></div>`
+        : `<div class="stat-block"><p class="stat-label">Avg Sale Price</p><p class="stat-value">${avgPrice ? formatPrice(avgPrice) : '—'}</p></div>`;
+
+      document.getElementById('prop-summary').innerHTML = `
+        <div class="stat-block">
+          <p class="stat-label">Recorded Sales</p>
+          <p class="stat-value">${totalSales}<small>transactions</small></p>
+        </div>
+        <div class="stat-block">
+          <p class="stat-label">Most Recent</p>
+          <p class="stat-value">${lastSale.sale_date ? formatDate(lastSale.sale_date) : '—'}</p>
+        </div>
+        <div class="stat-block">
+          <p class="stat-label">Last Sale Price</p>
+          <p class="stat-value">${lastSale.price > 0 ? formatPrice(lastSale.price) : '—'}</p>
+        </div>
+        ${stat4}
+      `;
+
+      const titleAddr = query.unitNo
+        ? `<em>Unit ${query.unitNo}, ${query.houseNo} ${toTitleCase(query.street)}</em>`
+        : `<em>${query.houseNo} ${toTitleCase(query.street)}</em>${isBuilding ? ' <small style="font-family:var(--mono);font-size:0.65rem;color:var(--text-muted);font-style:normal">— all units</small>' : ''}`;
+
+      document.getElementById('results-title').innerHTML = `Sales history — ${titleAddr}`;
+      document.getElementById('results-meta').textContent = `${totalSales} record${totalSales!==1?'s':''} · ${toTitleCase(query.suburb)}, NSW`;
+
+      body.innerHTML = '';
+
+      // Assign alternating tints per dealing group so bundled sales are visually grouped
+      const dealingOrder = [];
+      const dealingParity = {};
+      let parityCounter = 0;
+      results.forEach(r => {
+        const key = r.dealing || `_solo_${r.propid}`;
+        if (!(key in dealingParity)) {
+          dealingParity[key] = parityCounter++ % 2;
+        }
+      });
+
+      results.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        tr.style.animationDelay = `${Math.min(i, 25) * 35}ms`;
+
+        const dealKey = r.dealing || `_solo_${r.propid}`;
+        tr.className = dealingParity[dealKey] === 0 ? 'dealing-even' : 'dealing-odd';
+
+        // Full address: "5/19 PALMERSTON AVENUE, BRONTE NSW 2024"
+        const hn = r.house_no ? String(r.house_no).toUpperCase() : '';
+        const st = r.street   ? String(r.street).toUpperCase()   : '';
+        const sb = r.suburb   ? String(r.suburb).toUpperCase()   : '';
+        const pc = r.postcode ? String(r.postcode)               : '';
+        const fullAddress = [hn && st ? `${hn} ${st}` : hn || st, sb, pc ? `NSW ${pc}` : 'NSW'].filter(Boolean).join(', ');
+
+        // Strata flag
+        const isStrata = r.strata && Number(r.strata) > 0;
+        const strataLabel = isStrata
+          ? `<span class="badge badge-strata">Strata</span>`
+          : `<span class="badge badge-nonstrata">Non-Strata</span>`;
+
+        // Multi-property sale
+        const dp = r.deal_props ? Number(r.deal_props) : 1;
+        const multiLabel = dp > 1
+          ? `<span class="badge badge-multi">Yes (${dp})</span>`
+          : `<span class="badge badge-single">No</span>`;
+
+        // Extraction date from Validity_d if present
+        const extractDate = r.Validity_d ? formatDate(r.Validity_d) : '—';
+
+        tr.innerHTML = `
+          <td class="td-address">${fullAddress}</td>
+          <td class="td-price">${r.price > 0 ? formatPrice(r.price) : '—'}</td>
+          <td class="td-date">${r.sale_date ? formatDate(r.sale_date) : '—'}</td>
+          <td class="td-muted">${r.area > 0 ? r.area.toLocaleString('en-AU', {maximumFractionDigits:0}) + ' m²' : '0 m²'}</td>
+          <td>${strataLabel}</td>
+          <td>${multiLabel}</td>
+          <td class="td-id">${r.propid || '—'}</td>
+          <td class="td-id">${r.dealing || '—'}</td>
+          <td class="td-id">${extractDate}</td>
+        `;
+        body.appendChild(tr);
+      });
+    }
+
+    // ── Export CSV ───────────────────────────────────
+    function exportCSV() {
+      if (!currentResults.length) return;
+      const headers = ['Address', 'Sale Price', 'Sale Date', 'Area (m²)', 'Strata', 'Multi-Property Sale', 'Property Number', 'Dealing Number', 'Extraction Date'];
+      const rows = currentResults.map(r => {
+        const hn = r.house_no ? String(r.house_no).toUpperCase() : '';
+        const st = r.street   ? String(r.street).toUpperCase()   : '';
+        const sb = r.suburb   ? String(r.suburb).toUpperCase()   : '';
+        const pc = r.postcode ? String(r.postcode)               : '';
+        const fullAddress = [hn && st ? `${hn} ${st}` : hn || st, sb, pc ? `NSW ${pc}` : 'NSW'].filter(Boolean).join(', ');
+        const isStrata = r.strata && Number(r.strata) > 0;
+        const dp = r.deal_props ? Number(r.deal_props) : 1;
+        return [
+          fullAddress,
+          r.price > 0 ? r.price : '',
+          r.sale_date ? formatDate(r.sale_date) : '',
+          r.area > 0 ? r.area : 0,
+          isStrata ? 'STRATA' : 'NON STRATA',
+          dp > 1 ? `Yes (${dp})` : 'No',
+          r.propid || '',
+          r.dealing || '',
+          r.Validity_d ? formatDate(r.Validity_d) : '',
+        ];
+      });
+
+      const csv = [headers, ...rows].map(row =>
+        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nsw-property-sales-${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ── Clear ────────────────────────────────────────
+    function clearResults() {
+      ['unit-no','house-no','street','suburb'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('results-area').style.display = 'none';
+      clearStatus();
+      currentResults = [];
+      document.getElementById('house-no').focus();
+    }
+
+    // ── Status helpers ───────────────────────────────
+    function setStatus(type, message) {
+      const el = document.getElementById('status-area');
+      if (type === 'loading') {
+        el.innerHTML = `
+          <div class="status-loading">
+            <div class="loader"><span></span><span></span><span></span><span></span></div>
+            <p>${message}</p>
+          </div>`;
+      } else if (type === 'error') {
+        el.innerHTML = `<div class="status-error"><p>${message}</p></div>`;
+      } else if (type === 'empty') {
+        el.innerHTML = `<div class="status-empty"><p>${message}</p></div>`;
+      } else if (type === 'warning') {
+        el.innerHTML = `<div class="status-error" style="border-color:#b8860b;background:#fffbf0;color:#7a5a00;"><p>${message}</p></div>`;
+      }
+    }
+
+    function clearStatus() {
+      document.getElementById('status-area').innerHTML = '';
+    }
+
+    // ── Formatters ───────────────────────────────────
+    function formatPrice(n) {
+      return '$' + Number(n).toLocaleString('en-AU');
+    }
+
+    function formatDate(str) {
+      if (!str) return '—';
+      const s = String(str).trim();
+      // YYYYMMDD → DD/MM/YYYY
+      if (/^\d{8}$/.test(s))
+        return `${s.slice(6,8)}/${s.slice(4,6)}/${s.slice(0,4)}`;
+      // YYYY-MM-DD or ISO timestamp → DD/MM/YYYY
+      if (/^\d{4}-\d{2}-\d{2}/.test(s))
+        return `${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`;
+      // Already DD/MM/YYYY
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+      // Unix timestamp (ms)
+      if (/^\d{10,13}$/.test(s)) {
+        const d = new Date(Number(s));
+        return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+      }
+      return s;
+    }
+
+    // Convert any supported date string to a comparable number for sorting
+    function parseDateForSort(str) {
+      if (!str) return 0;
+      const s = String(str).trim();
+      if (/^\d{8}$/.test(s)) return Number(s); // YYYYMMDD already sortable
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return Number(s.slice(0,4)+s.slice(5,7)+s.slice(8,10));
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+        const [d,m,y] = s.split('/');
+        return Number(y + m.padStart(2,'0') + d.padStart(2,'0'));
+      }
+      if (/^\d{10,13}$/.test(s)) return Number(s);
+      return 0;
+    }
+
+    function toTitleCase(str) {
+      return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    // ── Wire up autocompletes ─────────────────────────
+
+    // Suburb: query distinct suburbs matching typed prefix
+    new Autocomplete(document.getElementById('suburb'), val =>
+      fetchDistinct('suburb', `suburb LIKE '${val}%'`, 12),
+      { onSelect: () => document.getElementById('street').focus() }
+    );
+
+    // Street: query distinct (street, suburb) pairs so same-named streets in
+    // different suburbs are shown separately. Selecting fills both fields.
+    new Autocomplete(document.getElementById('street'), val => {
+      const sb = document.getElementById('suburb').value.trim().toUpperCase();
+      const where = sb
+        ? `suburb='${sb}' AND street LIKE '${val}%'`
+        : `street LIKE '${val}%'`;
+      return fetchDistinctPairs(['street', 'suburb'], where, 20);
+    }, {
+      getInputValue: item => item.street,
+      renderItem: (item, escapedQuery) => {
+        const streetHL = item.street.replace(new RegExp(`(${escapedQuery})`, 'i'), '<span class="ac-match">$1</span>');
+        const suburbTC = item.suburb.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        return `${streetHL}<div class="ac-secondary">${suburbTC}</div>`;
+      },
+      onSelect: item => {
+        document.getElementById('street').value = item.street.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        document.getElementById('suburb').value = item.suburb.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        document.getElementById('house-no').focus();
+      },
+    });
+
+    // House number: query distinct house_no values for the known street + suburb.
+    // Returns both plain building numbers (42) and strata lots (1/42, 2/42…)
+    // grouped so the building appears first.
+    new Autocomplete(document.getElementById('house-no'), async val => {
+      const sb = document.getElementById('suburb').value.trim().toUpperCase();
+      const stRaw = document.getElementById('street').value.trim().toUpperCase();
+      if (!sb || !stRaw) return [];
+      const streetForms = streetVariants(stRaw);
+      let items = [];
+      for (const st of streetForms) {
+        items = await fetchDistinct('house_no', `street='${st}' AND suburb='${sb}' AND house_no LIKE '${val}%'`, 50);
+        if (items.length) break;
+      }
+      // Sort: exact building match first, then strata (X/NUM), then others
+      return items.sort((a, b) => {
+        const aIsNum = /^\d+$/.test(a), bIsNum = /^\d+$/.test(b);
+        if (aIsNum !== bIsNum) return aIsNum ? -1 : 1;
+        return a.localeCompare(b, undefined, { numeric: true });
+      });
+    }, { minChars: 1, delay: 400,
+      onSelect: val => {
+        // If user picks "5/42", auto-split into unit + house fields
+        const match = val.match(/^([^/]+)\/(.+)$/);
+        if (match) {
+          document.getElementById('unit-no').value = match[1].toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+          document.getElementById('house-no').value = match[2].toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>
