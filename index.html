@@ -1262,19 +1262,12 @@
         results.sort((a, b) => parseDateForSort(b.sale_date) - parseDateForSort(a.sale_date));
         log('Final result count:', results.length);
 
-        // Show debug panel
-        document.getElementById('debug-content').textContent = dbg.join('\n');
-        document.getElementById('debug-panel').style.display = 'block';
-
         clearStatus();
         currentResults = results;
         renderResults(results, { unitNo: uN, houseNo: hN, street: streetForms[0], suburb: sb });
 
       } catch (err) {
         console.error(err);
-        log('ERROR:', err.message);
-        document.getElementById('debug-content').textContent = dbg.join('\n');
-        document.getElementById('debug-panel').style.display = 'block';
         setStatus('error', `Search failed: ${err.message}. Please check your connection.`);
       } finally {
         document.getElementById('btn-search').disabled = false;
